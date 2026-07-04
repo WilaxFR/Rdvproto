@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SALLE DE CONTRÔLE — Réservation de créneaux</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0a0e12;
+    --panel: #12181f;
+    --panel-2: #171f27;
+    --line: #26313b;
+    --amber: #f2a900;
+    --amber-dim: #7a5a12;
+    --red: #d6483f;
+    --green: #3ecf8e;
+    --blue: #4a90d9;
+    --text: #e7edf2;
+    --muted: #7c8a96;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+    --disp: 'Barlow Condensed', sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--sans);}
+  body{min-height:100vh;background-image:
+      radial-gradient(circle at 20% 10%, rgba(242,169,0,0.05), transparent 40%),
+      radial-gradient(circle at 80% 90%, rgba(74,144,217,0.05), transparent 40%);}
+  ::selection{background:var(--amber);color:#0a0e12;}
+  a{color:inherit;}
+  #app{max-width:1180px;margin:0 auto;padding:0 20px 80px;}
+
+  /* ---- Topbar ---- */
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(10,14,18,0.92);backdrop-filter:blur(6px);z-index:50;}
+  .topbar-inner{max-width:1180px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;width:100%;}
+  .brand{display:flex;align-items:center;gap:10px;font-family:var(--disp);font-size:22px;font-weight:700;letter-spacing:0.5px;cursor:pointer;}
+  .led{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:blink 2.4s infinite;}
+  @keyframes blink{0%,100%{opacity:1;}50%{opacity:0.35;}}
+  .nav{display:flex;gap:8px;align-items:center;font-family:var(--mono);font-size:13px;}
+  .navbtn{background:transparent;border:1px solid transparent;color:var(--muted);padding:8px 14px;border-radius:3px;cursor:pointer;font-family:var(--mono);font-size:13px;transition:all .15s;}
+  .navbtn:hover{color:var(--text);border-color:var(--line);}
+  .navbtn.active{color:var(--amber);border-color:var(--amber-dim);background:rgba(242,169,0,0.06);}
+  .tag{font-size:10px;color:var(--muted);border:1px solid var(--line);padding:2px 6px;border-radius:2px;text-transform:uppercase;letter-spacing:1px;}
+
+  /* ---- Buttons ---- */
+  .btn{font-family:var(--mono);font-size:13px;font-weight:500;letter-spacing:0.3px;padding:11px 22px;border-radius:3px;border:1px solid var(--line);background:var(--panel-2);color:var(--text);cursor:pointer;transition:transform .08s ease, box-shadow .15s ease, background .15s;position:relative;}
+  .btn:hover{background:#1c252e;}
+  .btn:active{transform:translateY(1px) scale(0.99);}
+  .btn.primary{background:var(--amber);color:#1a1200;border-color:var(--amber);font-weight:600;}
+  .btn.primary:hover{background:#ffbb1f;box-shadow:0 0 18px rgba(242,169,0,0.35);}
+  .btn.danger{background:transparent;border-color:var(--red);color:var(--red);}
+  .btn.danger:hover{background:rgba(214,72,63,0.1);}
+  .btn:disabled{opacity:0.4;cursor:not-allowed;transform:none;box-shadow:none;}
+  .btn.loading{color:transparent;}
+  .btn.loading::after{content:"";position:absolute;top:50%;left:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border:2px solid rgba(255,255,255,0.3);border-top-color:currentColor;border-top-color:#1a1200;border-radius:50%;animation:spin .6s linear infinite;}
+  .btn.primary.loading::after{border-top-color:#1a1200;}
+  .btn:not(.primary).loading::after{border-top-color:var(--text);}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  /* ---- Hero ---- */
+  .hero{padding:80px 0 60px;border-bottom:1px solid var(--line);}
+  .eyebrow{font-family:var(--mono);color:var(--amber);font-size:12px;letter-spacing:2px;text-transform:uppercase;margin-bottom:14px;}
+  .hero h1{font-family:var(--disp);font-size:64px;line-height:0.98;font-weight:700;margin:0 0 20px;max-width:760px;}
+  .hero p{color:var(--muted);font-size:17px;max-width:520px;line-height:1.6;margin-bottom:34px;}
+  .hero-actions{display:flex;gap:12px;}
+  .readout{margin-top:56px;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:20px 24px;display:flex;gap:36px;flex-wrap:wrap;font-family:var(--mono);}
+  .readout div .k{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;}
+  .readout div .v{font-size:22px;color:var(--green);}
+
+  /* ---- Panels / Cards ---- */
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:24px;margin-bottom:20px;}
+  .panel h2{font-family:var(--disp);font-size:26px;margin:0 0 4px;font-weight:600;}
+  .panel .sub{color:var(--muted);font-size:13px;margin-bottom:18px;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr;} .hero h1{font-size:42px;}}
+
+  /* ---- Forms ---- */
+  label{display:block;font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px;}
+  input{width:100%;background:var(--panel-2);border:1px solid var(--line);color:var(--text);padding:11px 12px;border-radius:3px;font-family:var(--sans);font-size:14px;margin-bottom:4px;transition:border-color .15s;}
+  input:focus{outline:none;border-color:var(--amber);}
+  .field{margin-bottom:16px;}
+  .err{color:var(--red);font-size:12px;font-family:var(--mono);min-height:16px;margin-bottom:6px;}
+  .field.invalid input{border-color:var(--red);}
+  .authwrap{max-width:420px;margin:60px auto;}
+  .switch-link{color:var(--amber);cursor:pointer;text-decoration:underline;}
+
+  /* ---- Calendar ---- */
+  .cal-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:6px;}
+  table.cal{border-collapse:collapse;width:100%;min-width:820px;font-family:var(--mono);font-size:12px;}
+  table.cal th{background:var(--panel-2);padding:10px 4px;text-align:center;border-bottom:1px solid var(--line);border-right:1px solid var(--line);position:sticky;top:0;}
+  table.cal td{border-right:1px solid var(--line);border-bottom:1px solid #1a222a;padding:0;text-align:center;}
+  table.cal th:first-child, table.cal td:first-child{color:var(--muted);padding:0 8px;width:60px;background:var(--panel);position:sticky;left:0;}
+  .slot{width:100%;height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:filter .12s;border:none;background:transparent;}
+  .slot:hover{filter:brightness(1.3);}
+  .slot.avail{background:rgba(62,207,142,0.12);color:var(--green);}
+  .slot.booked{background:rgba(214,72,63,0.15);color:var(--red);cursor:not-allowed;}
+  .slot.booked:hover{filter:none;}
+  .slot.mine{background:rgba(74,144,217,0.2);color:var(--blue);}
+  .legend{display:flex;gap:18px;padding:12px 4px;font-family:var(--mono);font-size:12px;color:var(--muted);}
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .dot{width:9px;height:9px;border-radius:2px;display:inline-block;}
+
+  /* ---- Modal ---- */
+  .overlay{position:fixed;inset:0;background:rgba(6,8,10,0.7);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;z-index:200;opacity:0;pointer-events:none;transition:opacity .18s;}
+  .overlay.show{opacity:1;pointer-events:auto;}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:28px;max-width:400px;width:90%;transform:translateY(10px) scale(0.97);transition:transform .18s;}
+  .overlay.show .modal{transform:translateY(0) scale(1);}
+  .modal h3{font-family:var(--disp);font-size:24px;margin:0 0 10px;}
+  .modal p{color:var(--muted);font-size:14px;line-height:1.5;}
+  .modal-actions{display:flex;gap:10px;margin-top:22px;justify-content:flex-end;}
+
+  /* ---- Toasts ---- */
+  #toasts{position:fixed;bottom:20px;right:20px;display:flex;flex-direction:column;gap:10px;z-index:300;}
+  .toast{font-family:var(--mono);font-size:13px;padding:13px 18px;border-radius:4px;border:1px solid var(--line);background:var(--panel-2);min-width:240px;box-shadow:0 6px 20px rgba(0,0,0,0.4);animation:slidein .2s ease;}
+  @keyframes slidein{from{transform:translateX(20px);opacity:0;}to{transform:translateX(0);opacity:1;}}
+  .toast.success{border-left:3px solid var(--green);color:var(--green);}
+  .toast.error{border-left:3px solid var(--red);color:var(--red);}
+  .toast.info{border-left:3px solid var(--blue);color:var(--blue);}
+
+  /* ---- Tables ---- */
+  table.data{width:100%;border-collapse:collapse;font-size:13px;font-family:var(--mono);}
+  table.data th{text-align:left;color:var(--muted);text-transform:uppercase;font-size:11px;letter-spacing:0.5px;padding:8px 10px;border-bottom:1px solid var(--line);}
+  table.data td{padding:10px;border-bottom:1px solid #1a222a;}
+  .badge{font-size:10px;padding:2px 8px;border-radius:10px;text-transform:uppercase;letter-spacing:0.5px;}
+  .badge.admin{background:rgba(242,169,0,0.15);color:var(--amber);}
+  .badge.user{background:rgba(124,138,150,0.15);color:var(--muted);}
+  .badge.banned{background:rgba(214,72,63,0.15);color:var(--red);}
+  .empty{color:var(--muted);font-size:13px;padding:20px 0;text-align:center;}
+  .tabs{display:flex;gap:6px;margin-bottom:18px;border-bottom:1px solid var(--line);}
+  .tab{padding:10px 4px;margin-right:20px;cursor:pointer;color:var(--muted);font-family:var(--mono);font-size:13px;border-bottom:2px solid transparent;}
+  .tab.active{color:var(--amber);border-color:var(--amber);}
+  .inline-form{display:flex;gap:10px;align-items:flex-end;margin-bottom:20px;}
+  .inline-form .field{margin-bottom:0;flex:1;}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="topbar-inner" id="topbar"></div></div>
+<div id="app"></div>
+<div id="toasts"></div>
+<div class="overlay" id="overlay"><div class="modal" id="modal"></div></div>
+
+<script>
+/* =========================================================
+   ÉTAT — simule la base de données (en mémoire, session unique)
+   ========================================================= */
+const db = { users: [], bookings: [], slots: [] };
+let session = null; // utilisateur connecté
+let view = "landing";
+let bookingWeekOffset = 0;
+let adminTab = "bookings";
+
+function uid(){ return 'xxxx-xxxx-4xxx-yxxx'.replace(/[xy]/g, c=>{
+  const r = Math.random()*16|0, v = c=='x'?r:(r&0x3|0x8); return v.toString(16);
+});}
+
+/* ---- seed : compte admin + créneaux des 14 prochains jours ---- */
+function seed(){
+  db.users.push({id:uid(), username:"Opérateur Chef", email:"admin@centrale.fr", passwordHash:"admin1234", role:"ADMIN", banned:false, createdAt:new Date()});
+  const now = new Date(); now.setMinutes(0,0,0);
+  for(let d=0; d<14; d++){
+    for(let h=0; h<24; h++){
+      const start = new Date(now); start.setDate(start.getDate()+d); start.setHours(h);
+      db.slots.push({id:uid(), startTime:start.toISOString(), isBooked:false});
+    }
+  }
+}
+seed();
+
+/* =========================================================
+   TOASTS
+   ========================================================= */
+function toast(type, msg){
+  const box = document.getElementById('toasts');
+  const el = document.createElement('div');
+  el.className = 'toast '+type;
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(()=>{ el.style.transition='opacity .25s'; el.style.opacity='0'; setTimeout(()=>el.remove(),250); }, 3000);
+}
+
+/* =========================================================
+   MODAL
+   ========================================================= */
+function openModal(html){
+  document.getElementById('modal').innerHTML = html;
+  document.getElementById('overlay').classList.add('show');
+}
+function closeModal(){ document.getElementById('overlay').classList.remove('show'); }
+document.getElementById('overlay').addEventListener('click', e=>{ if(e.target.id==='overlay') closeModal(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeModal(); });
+
+/* =========================================================
+   AUTH (simulé — JWT réel impossible sans serveur)
+   ========================================================= */
+function isValidEmail(e){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e); }
+
+function register(username, email, pass, confirm){
+  const errors = {};
+  if(!username || username.trim().length<2) errors.username = "Le pseudo doit contenir au moins 2 caractères";
+  if(!isValidEmail(email)) errors.email = "Adresse e-mail invalide";
+  if(db.users.some(u=>u.email===email)) errors.email = "Cet e-mail est déjà utilisé";
+  if(!pass || pass.length<8) errors.pass = "8 caractères minimum";
+  if(pass !== confirm) errors.confirm = "Les mots de passe ne correspondent pas";
+  if(Object.keys(errors).length) return {ok:false, errors};
+  const user = {id:uid(), username, email, passwordHash:pass, role:"USER", banned:false, createdAt:new Date()};
+  db.users.push(user);
+  session = user.id;
+  return {ok:true};
+}
+
+function login(email, pass){
+  const user = db.users.find(u=>u.email===email);
+  if(!user || user.passwordHash !== pass) return {ok:false, error:"E-mail ou mot de passe incorrect"};
+  if(user.banned) return {ok:false, error:"Ce compte a été suspendu par un administrateur"};
+  session = user.id;
+  return {ok:true};
+}
+
+function currentUser(){ return db.users.find(u=>u.id===session); }
+function logout(){ session=null; view="landing"; render(); }
+
+/* =========================================================
+   RÉSERVATIONS
+   ========================================================= */
+function bookSlot(slotId){
+  const user = currentUser();
+  if(!user) return {ok:false, error:"Vous devez être connecté"};
+  const slot = db.slots.find(s=>s.id===slotId);
+  if(!slot) return {ok:false, error:"Créneau introuvable"};
+  if(slot.isBooked) return {ok:false, error:"Ce créneau est déjà réservé"};
+  const start = new Date(slot.startTime);
+  const end = new Date(start.getTime()+3600000);
+  db.bookings.push({id:uid(), userId:user.id, slotId:slot.id, startTime:start.toISOString(), endTime:end.toISOString(), createdAt:new Date()});
+  slot.isBooked = true;
+  return {ok:true};
+}
+
+function cancelBooking(bookingId){
+  const user = currentUser();
+  const b = db.bookings.find(x=>x.id===bookingId);
+  if(!b) return {ok:false, error:"Réservation introuvable"};
+  if(b.userId !== user.id && user.role!=="ADMIN") return {ok:false, error:"Action non autorisée"};
+  db.bookings = db.bookings.filter(x=>x.id!==bookingId);
+  const slot = db.slots.find(s=>s.id===b.slotId);
+  if(slot) slot.isBooked = false;
+  return {ok:true};
+}
+
+/* =========================================================
+   RENDU — TOPBAR
+   ========================================================= */
+function renderTopbar(){
+  const user = currentUser();
+  const bar = document.getElementById('topbar');
+  let navHtml = '';
+  if(user){
+    navHtml = `
+      <button class="navbtn ${view==='dashboard'?'active':''}" onclick="go('dashboard')">TABLEAU DE BORD</button>
+      <button class="navbtn ${view==='booking'?'active':''}" onclick="go('booking')">RÉSERVER</button>
+      ${user.role==='ADMIN' ? `<button class="navbtn ${view==='admin'?'active':''}" onclick="go('admin')">ADMIN</button>` : ''}
+      <span class="tag">${user.role}</span>
+      <button class="navbtn" onclick="logout()">DÉCONNEXION</button>
+    `;
+  } else {
+    navHtml = `
+      <button class="navbtn ${view==='login'?'active':''}" onclick="go('login')">CONNEXION</button>
+      <button class="navbtn primary" style="border:1px solid var(--amber);color:var(--amber);" onclick="go('register')">S'INSCRIRE</button>
+    `;
+  }
+  bar.innerHTML = `
+    <div class="brand" onclick="go('landing')"><span class="led"></span>SALLE DE CONTRÔLE</div>
+    <div class="nav">${navHtml}</div>
+  `;
+}
+
+/* =========================================================
+   RENDU — LANDING
+   ========================================================= */
+function renderLanding(){
+  const totalSlots = db.slots.length;
+  const bookedCount = db.slots.filter(s=>s.isBooked).length;
+  const availCount = totalSlots - bookedCount;
+  return `
+    <section class="hero">
+      <div class="eyebrow">// SYSTÈME DE RÉSERVATION — CRÉNEAUX HORAIRES</div>
+      <h1>Réservez votre créneau<br>en salle de contrôle.</h1>
+      <p>Chaque créneau dure une heure, aucun chevauchement n'est toléré. Un poste, une réservation, zéro ambiguïté.</p>
+      <div class="hero-actions">
+        <button class="btn primary" onclick="go('register')">Commencer</button>
+        <button class="btn" onclick="go('login')">Connexion</button>
+      </div>
+      <div class="readout">
+        <div><div class="k">Créneaux disponibles</div><div class="v">${availCount}</div></div>
+        <div><div class="k">Créneaux réservés</div><div class="v" style="color:var(--red)">${bookedCount}</div></div>
+        <div><div class="k">Fenêtre planifiée</div><div class="v" style="color:var(--text);font-size:16px;">14 jours</div></div>
+      </div>
+    </section>
+  `;
+}
+
+/* =========================================================
+   RENDU — REGISTER / LOGIN
+   ========================================================= */
+function renderRegister(){
+  return `
+    <div class="authwrap">
+      <div class="panel">
+        <h2>Créer un compte</h2>
+        <div class="sub">Accès au tableau de bord et aux réservations</div>
+        <form onsubmit="return handleRegister(event)">
+          <div class="field" id="f-username">
+            <label>Pseudo</label>
+            <input type="text" id="reg-username" autocomplete="username">
+            <div class="err" id="e-username"></div>
+          </div>
+          <div class="field" id="f-email">
+            <label>Email</label>
+            <input type="email" id="reg-email" autocomplete="email">
+            <div class="err" id="e-email"></div>
+          </div>
+          <div class="field" id="f-pass">
+            <label>Mot de passe</label>
+            <input type="password" id="reg-pass" autocomplete="new-password">
+            <div class="err" id="e-pass"></div>
+          </div>
+          <div class="field" id="f-confirm">
+            <label>Confirmer mot de passe</label>
+            <input type="password" id="reg-confirm" autocomplete="new-password">
+            <div class="err" id="e-confirm"></div>
+          </div>
+          <button class="btn primary" style="width:100%" id="reg-submit">S'inscrire</button>
+        </form>
+        <p style="margin-top:16px;font-size:13px;color:var(--muted);">Déjà inscrit ? <span class="switch-link" onclick="go('login')">Se connecter</span></p>
+      </div>
+    </div>
+  `;
+}
+
+function renderLogin(){
+  return `
+    <div class="authwrap">
+      <div class="panel">
+        <h2>Connexion</h2>
+        <div class="sub">Compte de démonstration : admin@centrale.fr / admin1234</div>
+        <form onsubmit="return handleLogin(event)">
+          <div class="field">
+            <label>Email</label>
+            <input type="email" id="log-email" autocomplete="email">
+          </div>
+          <div class="field">
+            <label>Mot de passe</label>
+            <input type="password" id="log-pass" autocomplete="current-password">
+          </div>
+          <div class="err" id="e-login"></div>
+          <button class="btn primary" style="width:100%" id="log-submit">Se connecter</button>
+        </form>
+        <p style="margin-top:16px;font-size:13px;color:var(--muted);">Pas encore de compte ? <span class="switch-link" onclick="go('register')">S'inscrire</span></p>
+      </div>
+    </div>
+  `;
+}
+
+function handleRegister(e){
+  e.preventDefault();
+  ['username','email','pass','confirm'].forEach(f=>{document.getElementById('f-'+f)?.classList.remove('invalid'); document.getElementById('e-'+f).textContent='';});
+  const username = document.getElementById('reg-username').value;
+  const email = document.getElementById('reg-email').value;
+  const pass = document.getElementById('reg-pass').value;
+  const confirm = document.getElementById('reg-confirm').value;
+  const btn = document.getElementById('reg-submit');
+  btn.classList.add('loading'); btn.disabled = true;
+  setTimeout(()=>{
+    const res = register(username, email, pass, confirm);
+    btn.classList.remove('loading'); btn.disabled = false;
+    if(!res.ok){
+      Object.entries(res.errors).forEach(([f,msg])=>{
+        document.getElementById('f-'+f)?.classList.add('invalid');
+        document.getElementById('e-'+f).textContent = msg;
+      });
+      return;
+    }
+    toast('success', 'Compte créé — bienvenue !');
+    go('dashboard');
+  }, 350);
+  return false;
+}
+
+function handleLogin(e){
+  e.preventDefault();
+  const email = document.getElementById('log-email').value;
+  const pass = document.getElementById('log-pass').value;
+  const btn = document.getElementById('log-submit');
+  document.getElementById('e-login').textContent='';
+  btn.classList.add('loading'); btn.disabled = true;
+  setTimeout(()=>{
+    const res = login(email, pass);
+    btn.classList.remove('loading'); btn.disabled = false;
+    if(!res.ok){ document.getElementById('e-login').textContent = res.error; return; }
+    toast('success', 'Connexion réussie');
+    go('dashboard');
+  }, 350);
+  return false;
+}
+
+/* =========================================================
+   RENDU — DASHBOARD
+   ========================================================= */
+function renderDashboard(){
+  const user = currentUser();
+  const myBookings = db.bookings.filter(b=>b.userId===user.id).sort((a,b)=>new Date(a.startTime)-new Date(b.startTime));
+  const next = myBookings.find(b=>new Date(b.startTime) > new Date());
+  const fmt = iso => new Date(iso).toLocaleString('fr-FR', {weekday:'short', day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'});
+  return `
+    <div style="padding-top:40px;">
+      <div class="eyebrow">// TABLEAU DE BORD</div>
+      <h2 style="font-family:var(--disp);font-size:36px;margin:0 0 24px;">Bonjour, ${user.username}</h2>
+      <div class="grid2">
+        <div class="panel">
+          <h2 style="font-size:20px;">Prochaine réservation</h2>
+          ${next ? `<div style="font-family:var(--mono);font-size:15px;color:var(--blue);margin-top:8px;">${fmt(next.startTime)} → ${fmt(next.endTime)}</div>`
+                 : `<div class="empty">Aucun créneau réservé pour l'instant.</div>`}
+          <button class="btn primary" style="margin-top:16px;" onclick="go('booking')">Réserver</button>
+        </div>
+        <div class="panel">
+          <h2 style="font-size:20px;">Vos réservations (${myBookings.length})</h2>
+          ${myBookings.length ? `
+            <table class="data">
+              <thead><tr><th>Créneau</th><th></th></tr></thead>
+              <tbody>
+                ${myBookings.map(b=>`
+                  <tr>
+                    <td>${fmt(b.startTime)}</td>
+                    <td style="text-align:right;"><button class="btn danger" style="padding:5px 10px;font-size:11px;" onclick="handleCancel('${b.id}')">Annuler</button></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          ` : `<div class="empty">Rien à afficher.</div>`}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function handleCancel(id){
+  openModal(`
+    <h3>Annuler la réservation</h3>
+    <p>Cette action libérera le créneau immédiatement. Voulez-vous continuer ?</p>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Retour</button>
+      <button class="btn danger" onclick="confirmCancel('${id}')">Annuler la réservation</button>
+    </div>
+  `);
+}
+function confirmCancel(id){
+  const res = cancelBooking(id);
+  closeModal();
+  if(res.ok){ toast('success','Réservation annulée'); render(); }
+  else toast('error', res.error);
+}
+
+/* =========================================================
+   RENDU — BOOKING (calendrier hebdomadaire)
+   ========================================================= */
+function weekDays(offset){
+  const base = new Date(); base.setHours(0,0,0,0); base.setDate(base.getDate()+offset*7);
+  return Array.from({length:7}, (_,i)=>{ const d = new Date(base); d.setDate(d.getDate()+i); return d; });
+}
+
+function renderBooking(){
+  const user = currentUser();
+  const days = weekDays(bookingWeekOffset);
+  const hours = Array.from({length:24}, (_,i)=>i);
+  const dayLabel = d => d.toLocaleDateString('fr-FR', {weekday:'short', day:'2-digit', month:'2-digit'});
+
+  let rows = hours.map(h=>{
+    const cells = days.map(d=>{
+      const dt = new Date(d); dt.setHours(h,0,0,0);
+      const slot = db.slots.find(s => new Date(s.startTime).getTime() === dt.getTime());
+      if(!slot) return `<td></td>`;
+      const myBooking = db.bookings.find(b=>b.slotId===slot.id && b.userId===user.id);
+      let cls = 'avail', label='';
+      if(slot.isBooked && myBooking){ cls='mine'; label='VOUS'; }
+      else if(slot.isBooked){ cls='booked'; label='OCC.'; }
+      else label='LIBRE';
+      const disabled = slot.isBooked ? 'disabled' : '';
+      return `<td><button class="slot ${cls}" ${disabled} onclick="handleSlotClick('${slot.id}')" title="${dt.toLocaleString('fr-FR')}">${label}</button></td>`;
+    }).join('');
+    return `<tr><td>${String(h).padStart(2,'0')}:00</td>${cells}</tr>`;
+  }).join('');
+
+  return `
+    <div style="padding-top:40px;">
+      <div class="eyebrow">// RÉSERVATION</div>
+      <h2 style="font-family:var(--disp);font-size:36px;margin:0 0 6px;">Calendrier des créneaux</h2>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div class="legend">
+          <span><i class="dot" style="background:var(--green);"></i>Disponible</span>
+          <span><i class="dot" style="background:var(--red);"></i>Réservé</span>
+          <span><i class="dot" style="background:var(--blue);"></i>Votre réservation</span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn" onclick="changeWeek(-1)" ${bookingWeekOffset<=0?'disabled':''}>◀ Semaine préc.</button>
+          <button class="btn" onclick="changeWeek(1)">Semaine suiv. ▶</button>
+        </div>
+      </div>
+      <div class="cal-scroll">
+        <table class="cal">
+          <thead><tr><th></th>${days.map(d=>`<th>${dayLabel(d)}</th>`).join('')}</tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+function changeWeek(delta){ bookingWeekOffset = Math.max(0, bookingWeekOffset+delta); render(); }
+
+function handleSlotClick(slotId){
+  const slot = db.slots.find(s=>s.id===slotId);
+  if(!slot || slot.isBooked) return;
+  const dt = new Date(slot.startTime);
+  const end = new Date(dt.getTime()+3600000);
+  const label = `${dt.toLocaleString('fr-FR',{weekday:'long', day:'2-digit', month:'long'})}, ${dt.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} → ${end.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`;
+  openModal(`
+    <h3>Confirmer la réservation</h3>
+    <p>${label}</p>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Annuler</button>
+      <button class="btn primary" id="confirm-book-btn" onclick="confirmBooking('${slotId}')">Confirmer</button>
+    </div>
+  `);
+}
+function confirmBooking(slotId){
+  const btn = document.getElementById('confirm-book-btn');
+  btn.classList.add('loading'); btn.disabled = true;
+  setTimeout(()=>{
+    const res = bookSlot(slotId);
+    closeModal();
+    if(res.ok){ toast('success','Créneau réservé avec succès'); render(); }
+    else toast('error', res.error);
+  }, 300);
+}
+
+/* =========================================================
+   RENDU — ADMIN
+   ========================================================= */
+function renderAdmin(){
+  const bookings = db.bookings.slice().sort((a,b)=>new Date(a.startTime)-new Date(b.startTime));
+  const fmt = iso => new Date(iso).toLocaleString('fr-FR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
+
+  let body = '';
+  if(adminTab === 'bookings'){
+    body = bookings.length ? `
+      <table class="data">
+        <thead><tr><th>Utilisateur</th><th>Créneau</th><th></th></tr></thead>
+        <tbody>
+          ${bookings.map(b=>{
+            const u = db.users.find(x=>x.id===b.userId);
+            return `<tr>
+              <td>${u ? u.username : '—'}</td>
+              <td>${fmt(b.startTime)}</td>
+              <td style="text-align:right;"><button class="btn danger" style="padding:5px 10px;font-size:11px;" onclick="handleCancel('${b.id}')">Supprimer</button></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    ` : `<div class="empty">Aucune réservation.</div>`;
+  } else if(adminTab === 'users'){
+    body = `
+      <table class="data">
+        <thead><tr><th>Pseudo</th><th>Email</th><th>Rôle</th><th>Statut</th><th></th></tr></thead>
+        <tbody>
+          ${db.users.map(u=>`
+            <tr>
+              <td>${u.username}</td>
+              <td>${u.email}</td>
+              <td><span class="badge ${u.role==='ADMIN'?'admin':'user'}">${u.role}</span></td>
+              <td>${u.banned ? '<span class="badge banned">BANNI</span>' : '<span class="badge user">ACTIF</span>'}</td>
+              <td style="text-align:right;">
+                ${u.role!=='ADMIN' ? `<button class="btn ${u.banned?'':'danger'}" style="padding:5px 10px;font-size:11px;" onclick="handleBan('${u.id}')">${u.banned?'Réactiver':'Bannir'}</button>` : ''}
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+  } else if(adminTab === 'slots'){
+    const upcoming = db.slots.filter(s=>new Date(s.startTime)>new Date()).sort((a,b)=>new Date(a.startTime)-new Date(b.startTime)).slice(0,60);
+    body = `
+      <div class="inline-form">
+        <div class="field">
+          <label>Nouveau créneau (date et heure)</label>
+          <input type="datetime-local" id="new-slot-time">
+        </div>
+        <button class="btn primary" onclick="handleCreateSlot()">Créer le créneau</button>
+      </div>
+      <table class="data">
+        <thead><tr><th>Créneau</th><th>Statut</th><th></th></tr></thead>
+        <tbody>
+          ${upcoming.map(s=>`
+            <tr>
+              <td>${fmt(s.startTime)}</td>
+              <td>${s.isBooked ? '<span class="badge banned">RÉSERVÉ</span>' : '<span class="badge user">LIBRE</span>'}</td>
+              <td style="text-align:right;"><button class="btn danger" style="padding:5px 10px;font-size:11px;" onclick="handleDeleteSlot('${s.id}')" ${s.isBooked?'disabled':''}>Supprimer</button></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+
+  return `
+    <div style="padding-top:40px;">
+      <div class="eyebrow">// ADMINISTRATION</div>
+      <h2 style="font-family:var(--disp);font-size:36px;margin:0 0 20px;">Panneau de contrôle</h2>
+      <div class="tabs">
+        <div class="tab ${adminTab==='bookings'?'active':''}" onclick="setAdminTab('bookings')">Réservations</div>
+        <div class="tab ${adminTab==='users'?'active':''}" onclick="setAdminTab('users')">Utilisateurs</div>
+        <div class="tab ${adminTab==='slots'?'active':''}" onclick="setAdminTab('slots')">Créneaux</div>
+      </div>
+      <div class="panel">${body}</div>
+    </div>
+  `;
+}
+function setAdminTab(t){ adminTab = t; render(); }
+
+function handleBan(userId){
+  const u = db.users.find(x=>x.id===userId);
+  if(!u) return;
+  u.banned = !u.banned;
+  toast(u.banned ? 'info' : 'success', u.banned ? `${u.username} a été banni` : `${u.username} réactivé`);
+  render();
+}
+
+function handleCreateSlot(){
+  const input = document.getElementById('new-slot-time');
+  if(!input.value){ toast('error','Veuillez choisir une date et une heure'); return; }
+  const dt = new Date(input.value); dt.setMinutes(0,0,0);
+  if(db.slots.some(s=>new Date(s.startTime).getTime()===dt.getTime())){
+    toast('error','Ce créneau existe déjà'); return;
+  }
+  db.slots.push({id:uid(), startTime:dt.toISOString(), isBooked:false});
+  toast('success','Créneau créé');
+  render();
+}
+function handleDeleteSlot(slotId){
+  const slot = db.slots.find(s=>s.id===slotId);
+  if(slot && slot.isBooked){ toast('error','Impossible de supprimer un créneau réservé'); return; }
+  db.slots = db.slots.filter(s=>s.id!==slotId);
+  toast('success','Créneau supprimé');
+  render();
+}
+
+/* =========================================================
+   ROUTEUR
+   ========================================================= */
+function go(v){
+  const protectedViews = ['dashboard','booking','admin'];
+  if(protectedViews.includes(v) && !currentUser()){ toast('error','Veuillez vous connecter'); v='login'; }
+  if(v==='admin' && currentUser() && currentUser().role!=='ADMIN'){ toast('error','Accès réservé aux administrateurs'); v='dashboard'; }
+  view = v;
+  window.scrollTo({top:0, behavior:'smooth'});
+  render();
+}
+
+function render(){
+  renderTopbar();
+  const app = document.getElementById('app');
+  const routes = {
+    landing: renderLanding,
+    register: renderRegister,
+    login: renderLogin,
+    dashboard: renderDashboard,
+    booking: renderBooking,
+    admin: renderAdmin
+  };
+  app.innerHTML = (routes[view] || renderLanding)();
+}
+
+render();
+</script>
+</body>
+</html>
